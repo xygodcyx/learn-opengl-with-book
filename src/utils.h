@@ -2,7 +2,7 @@
 
 #include <string>
 
-bool read_shader_source(const char* path, std::string& out);
+bool read_file_content(const char* path, std::string& out);
 
 unsigned int complie_shader(const char* path, unsigned int type);
 

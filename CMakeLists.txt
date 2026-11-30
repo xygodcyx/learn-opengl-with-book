@@ -26,6 +26,7 @@ set(LIB_FILES
 
 set(SOURCE_FILES 
   src/utils.cpp
+  src/shader.cpp
   src/main.cpp
 )
 

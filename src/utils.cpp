@@ -10,7 +10,7 @@
 int success;
 char infoLog[512];
 
-bool read_shader_source(const char* path, std::string& out) {
+bool read_file_content(const char* path, std::string& out) {
   std::ifstream file(path);
 
   if (!file.is_open()) {
@@ -26,7 +26,9 @@ bool read_shader_source(const char* path, std::string& out) {
 
 unsigned int complie_shader(const char* path, unsigned int type) {
   std::string content;
-  if (!read_shader_source(path, content)) {
+  if (!read_file_content(path, content)) {
+    std::cout << "ERROR: CANT READ SHADER SOURCE" << std::endl;
+    return -1;
   }
 
   const char* source_code = content.c_str();
@@ -39,8 +41,7 @@ unsigned int complie_shader(const char* path, unsigned int type) {
   glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
   if (!success) {
     glGetShaderInfoLog(shader, 512, NULL, infoLog);
-    std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n"
-              << infoLog << std::endl;
+    std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
   }
 
   return shader;
