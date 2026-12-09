@@ -7,6 +7,7 @@
 // clang-format off
 #include "glad/glad.h"
 #include "GLFW/glfw3.h"
+#include "shader.h"
 // clang-format on
 
 void glfw_error_Callback(int code, const char* error) {
@@ -22,6 +23,7 @@ void processInput(GLFWwindow* window) {
     glfwSetWindowShouldClose(window, true);
   }
 }
+
 int main() {
   if (!glfwInit()) {
     return -1;
@@ -45,6 +47,7 @@ int main() {
   }
 
   glfwMakeContextCurrent(window);
+  glfwSwapInterval(1);
 
   if (!gladLoadGLLoader((GLADloadproc)glfwGetProcAddress)) {
     std::cout << "Failed to initialize GLAD" << std::endl;
@@ -54,27 +57,27 @@ int main() {
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
   // compile shader
-  unsigned int vertex_shader = complie_shader("shader/simple.vert", GL_VERTEX_SHADER);
 
-  unsigned int fragment_shader = complie_shader("shader/simple.frag", GL_FRAGMENT_SHADER);
-
-  unsigned int program = create_program(vertex_shader, fragment_shader);
+  Shader triangleProgram("shader/simple.vert", "shader/simple.frag");
 
   // clang-format off
   // 给VBO用的顶点数据
   float vertices[] = {
-    -0.5,-0.5,0.0, 1.0f, 0.0f, 0.0f, 
-    0.5,-0.5,0.0, 0.0f, 1.0f, 0.0f, 
-    0.0,0.5,0.0, 0.0f, 0.0f, 1.0f, 
+    -0.5,0.5,0.0, 1.0f, 0.0f, 0.0f, 
+    0.5,0.5,0.0, 0.0f, 1.0f, 0.0f, 
+    -0.5,-0.5,0.0, 0.0f, 0.0f, 1.0f, 
+    0.5,-0.5,0.0, 0.0f, 0.5f, 1.0f, 
   };
   
   //EBO
   unsigned int indices[] = {
     0,1,2,
+    2,1,3
   };
 
   // clang-format on
 
+  // vao会引用vbo而不是绑定，因为vbo的数据是全局的，里面的数据也不只为坐标服务
   unsigned int VBO;
   glGenBuffers(1, &VBO);
   glBindBuffer(GL_ARRAY_BUFFER, VBO);
@@ -83,37 +86,51 @@ int main() {
   unsigned int VAO;
   glGenVertexArrays(1, &VAO);
   glBindVertexArray(VAO);
-  // 让vao引用最近bindbuffer的vao
+  // 在glVertexAttribPointer时让vao引用最近bindbuffer的vao
   // stride 写6是因为坐标属性的第一个数值要在vertices里经过6个float值才能到下一个
   // pointer的意思是当前属性在vertices首次被读到要经过多少字节,
   // 第二个写3是因为第一个属性是pos，有三个float值，所以到达color时经过了3个float的偏移，所以是3*sizeof(float)
+  // 为shader里的layout变量赋值
   glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
   glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
   glEnableVertexAttribArray(0);
   glEnableVertexAttribArray(1);
 
   unsigned int EBO;
+  // EBO和VBO都是Buffer，第一步都是生成Buffer
   glGenBuffers(1, &EBO);
   // ebo会在bind的时候绑定到最近的vao上，所以ebo绑定到了vao上
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
   glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
+  float offsetX = 0.0;
+  float step = 0.1;
+  float tick_interval = 0.5;
+  float tick_timer = 0.0;
   while (!glfwWindowShouldClose(window)) {
     processInput(window);
 
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-    glUseProgram(program);
-    glBindVertexArray(VAO);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
+    // glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    // glUseProgram(program);
+    triangleProgram.use();
+    tick_timer += 0.15;
+    if (tick_timer > tick_interval) {
+      tick_timer = 0.0;
+      offsetX += step;
+      if (offsetX >= 0.5) {
+        step = -0.1;
+        offsetX = 0.5;
+      } else if (offsetX <= -0.5) {
+        step = 0.1;
+        offsetX = -0.5;
+      }
+      // triangleProgram.setFloat("aOffsetX", offsetX);
+    }
 
-    unsigned int uniColor = glGetUniformLocation(program, "uniColor");
-    double time = glfwGetTime();
-    float greenColor = sin(time) / 2 + 0.5;
-    glUniform4f(uniColor, 0.0, greenColor, 0.0, 1.0);
-
+    // glBindVertexArray(VAO);
     // glDrawArrays(GL_TRIANGLES, 0, 3);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);

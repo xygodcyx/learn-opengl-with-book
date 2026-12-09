@@ -7,9 +7,6 @@
 
 #include "glad/glad.h"
 
-int success;
-char infoLog[512];
-
 bool read_file_content(const char* path, std::string& out) {
   std::ifstream file(path);
 
@@ -24,48 +21,27 @@ bool read_file_content(const char* path, std::string& out) {
   return true;
 }
 
-unsigned int complie_shader(const char* path, unsigned int type) {
-  std::string content;
-  if (!read_file_content(path, content)) {
-    std::cout << "ERROR: CANT READ SHADER SOURCE" << std::endl;
-    return -1;
-  }
-
-  const char* source_code = content.c_str();
-
-  unsigned int shader;
-  shader = glCreateShader(type);
-  glShaderSource(shader, 1, &source_code, NULL);
-  glCompileShader(shader);
-
+int glCheckShaderError(unsigned int shader) {
+  int success;
   glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
   if (!success) {
     glGetShaderInfoLog(shader, 512, NULL, infoLog);
-    std::cout << "ERROR::SHADER::VERTEX::COMPILATION_FAILED\n" << infoLog << std::endl;
+    std::cout << "ERROR::SHADER::COMPILATION_FAILED\n" << infoLog << std::endl;
   }
-
-  return shader;
+  return success;
 }
 
-unsigned int create_program(unsigned int vert, unsigned int frag) {
-  unsigned int program;
-  program = glCreateProgram();
-  glAttachShader(program, vert);
-  glAttachShader(program, frag);
-  glLinkProgram(program);
-
-  glDeleteShader(vert);
-  glDeleteShader(frag);
-
+int glCheckProgramError(unsigned int program) {
+  int success;
   glGetProgramiv(program, GL_LINK_STATUS, &success);
   if (!success) {
     glGetProgramInfoLog(program, 512, NULL, infoLog);
     std::cout << "ERROR::PROGRAM::LINK_FAILED\n" << infoLog << std::endl;
   }
-  return program;
+  return success;
 }
 
-GLenum glCheckError_(const char* file, int line) {
+inline unsigned int glCheckError_(const char* file, int line) {
   GLenum error_code;
   while ((error_code = glGetError()) != GL_NO_ERROR) {
     std::string error;

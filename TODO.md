@@ -1,13 +1,33 @@
-[x]First window
+[x]First windowaaq
 
 [x]Hello Triangle [你好，三角形](https://learnopengl-cn.github.io/01%20Getting%20started/04%20Hello%20Triangle/)
 indices 的类型一定是unsigned int，不能误写为float，这些是一一对应的，与下文中的*glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);*
 
 VAO VBO EBO/IBO
 
-ebo绑定到最近的vao上，vbo是全局的数据，只是数据而已，它有什么用取决于vao和具体的program里的shader，而vao会在glVertexAttribPointer的时候引用最近的vbo
+ebo绑定到最近的vao（glGenVertexArrays）上，vbo（GL_ELEMENT_ARRAY_BUFFER）是全局的数据，只是数据而已，它有什么用取决于vao和具体的program里的shader，而vao会在glVertexAttribPointer的时候引用最近的vbo（GL_ARRAY_BUFFER）
 
+用EBO的时候，虽然顶点可以复用，但每个顶点还是要描述完全，OpenGL不会自动闭合的
 [x]Shader
 
 vert可以和frag互通，比如vert里的out var可以跟frag里的in var互通
+
+[x]Shader Class
+
+创建一个shader的过程：
+
+glCreateShader、glShaderSource、glCompileShader
+
+创建一个program的过程：
+glCreateProgram、glAttackShader、glLinkProgram、glDeleteProgram
+
+[x]Shader Uniform
+
+glGetUniformLocation
+
+glUniform4f
+
+[x]Vertex Shader
+
+gl_Position的x和y其实就是坐标系里的x和y，没有什么复杂的
 
