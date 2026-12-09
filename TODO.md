@@ -31,3 +31,4 @@ glUniform4f
 
 gl_Position的x和y其实就是坐标系里的x和y，没有什么复杂的
 
+[x]Text

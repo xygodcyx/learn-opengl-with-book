@@ -28,6 +28,7 @@ set(SOURCE_FILES
   src/utils.cpp
   src/shader.cpp
   src/main.cpp
+  src/stb_image.cpp
 )
 
 add_executable(${PROJECT_NAME} ${SOURCE_FILES} ${LIB_FILES})

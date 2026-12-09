@@ -3,6 +3,7 @@
 #include <iostream>
 
 #include "cmath"
+#include "stb_image.h"
 #include "utils.h"
 // clang-format off
 #include "glad/glad.h"
@@ -56,6 +57,25 @@ int main() {
 
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
 
+  // 纹理坐标
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
+
+  // 纹理过滤
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+
+  int width, height, nrChannels;
+  unsigned char* data = stbi_load("container.jpg", &width, &height, &nrChannels, 0);
+
+  unsigned int texture;
+  glGenTextures(1, &texture);
+  glBindTexture(GL_TEXTURE_2D, texture);
+  // 当前bind的纹理对象会被赋值上纹理数据
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
+  glGenerateMipmap(GL_TEXTURE_2D);
+
+  stbi_image_free(data);
   // compile shader
 
   Shader triangleProgram("shader/simple.vert", "shader/simple.frag");
@@ -63,10 +83,10 @@ int main() {
   // clang-format off
   // 给VBO用的顶点数据
   float vertices[] = {
-    -0.5,0.5,0.0, 1.0f, 0.0f, 0.0f, 
-    0.5,0.5,0.0, 0.0f, 1.0f, 0.0f, 
-    -0.5,-0.5,0.0, 0.0f, 0.0f, 1.0f, 
-    0.5,-0.5,0.0, 0.0f, 0.5f, 1.0f, 
+    -0.5,0.5,0.0, 1.0f, 0.0f, 0.0f,0.0,1.0,
+    0.5,0.5,0.0, 0.0f, 1.0f, 0.0f, 1.0,1.0, 
+    -0.5,-0.5,0.0, 0.0f, 0.0f, 1.0f, 0.0,0.0,
+    0.5,-0.5,0.0, 0.0f, 0.5f, 1.0f, 1.0,0.0
   };
   
   //EBO
@@ -91,10 +111,12 @@ int main() {
   // pointer的意思是当前属性在vertices首次被读到要经过多少字节,
   // 第二个写3是因为第一个属性是pos，有三个float值，所以到达color时经过了3个float的偏移，所以是3*sizeof(float)
   // 为shader里的layout变量赋值
-  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)0);
-  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), (void*)(3 * sizeof(float)));
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)0);
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(3 * sizeof(float)));
+  glVertexAttribPointer(2, 2, GL_FLOAT, GL_FALSE, 8 * sizeof(float), (void*)(6 * sizeof(float)));
   glEnableVertexAttribArray(0);
   glEnableVertexAttribArray(1);
+  glEnableVertexAttribArray(2);
 
   unsigned int EBO;
   // EBO和VBO都是Buffer，第一步都是生成Buffer
@@ -127,7 +149,7 @@ int main() {
         step = 0.1;
         offsetX = -0.5;
       }
-      // triangleProgram.setFloat("aOffsetX", offsetX);
+      triangleProgram.setFloat("aOffsetX", offsetX);
     }
 
     // glBindVertexArray(VAO);
