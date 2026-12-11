@@ -12,7 +12,7 @@ uniform float aOffsetX;
 
 void main()
 {
-  gl_Position = vec4(aPos.x + aOffsetX, aPos.y, aPos.z, 1.0);
+  gl_Position = vec4(aPos.x, aPos.y, aPos.z, 1.0);
   ourColor = aColor;
   TexCoord = aTexCoord;
   // ourPos = vec3(gl_Position);

@@ -41,7 +41,7 @@ int glCheckProgramError(unsigned int program) {
   return success;
 }
 
-inline unsigned int glCheckError_(const char* file, int line) {
+unsigned int glCheckError_(const char* file, int line) {
   GLenum error_code;
   while ((error_code = glGetError()) != GL_NO_ERROR) {
     std::string error;

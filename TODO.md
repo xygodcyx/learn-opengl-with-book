@@ -21,6 +21,7 @@ glCreateShader、glShaderSource、glCompileShader
 创建一个program的过程：
 glCreateProgram、glAttackShader、glLinkProgram、glDeleteProgram
 
+设置对应shader的时候，一定要先use这个shader的program
 [x]Shader Uniform
 
 glGetUniformLocation
@@ -31,4 +32,18 @@ glUniform4f
 
 gl_Position的x和y其实就是坐标系里的x和y，没有什么复杂的
 
-[x]Text
+[x]Texture
+glTexParameteri 先要设置
+
+纹理坐标
+GL_TEXTURE_WRAP_S
+GL_TEXTURE_WRAP_T
+
+纹理过滤
+GL_TEXTURE_MIN_FILTER
+GL_TEXTURE_MAG_FILTER
+
+还要获取图片的像素数据，用stb_image库来获取
+
+接着就是GenTexture、BindTexture、以及赋值TexImage2D和GenerateMipmap
+

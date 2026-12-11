@@ -56,32 +56,43 @@ int main() {
   }
 
   glfwSetFramebufferSizeCallback(window, framebuffer_size_callback);
-
-  // 纹理坐标
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_MIRRORED_REPEAT);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_MIRRORED_REPEAT);
-
-  // 纹理过滤
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-
   int width, height, nrChannels;
   unsigned char* data = stbi_load("container.jpg", &width, &height, &nrChannels, 0);
 
   unsigned int texture;
   glGenTextures(1, &texture);
+  glActiveTexture(GL_TEXTURE0);
   glBindTexture(GL_TEXTURE_2D, texture);
+  // 纹理坐标
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+
+  // 纹理过滤
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   // 当前bind的纹理对象会被赋值上纹理数据
   glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGB, GL_UNSIGNED_BYTE, data);
   glGenerateMipmap(GL_TEXTURE_2D);
 
   stbi_image_free(data);
-  // compile shader
 
+  stbi_set_flip_vertically_on_load(true);
+  data = stbi_load("awesomeface.png", &width, &height, &nrChannels, 0);
+
+  unsigned int texture2;
+  glGenTextures(1, &texture2);
+  glActiveTexture(GL_TEXTURE1);
+  glBindTexture(GL_TEXTURE_2D, texture2);
+  // 当前bind的纹理对象会被赋值上纹理数据
+  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGB, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, data);
+  glGenerateMipmap(GL_TEXTURE_2D);
+  stbi_image_free(data);
+
+  // compile shader
   Shader triangleProgram("shader/simple.vert", "shader/simple.frag");
 
   // clang-format off
-  // 给VBO用的顶点数据
+  // 给VBO用的数据, 包含顶点、颜色、纹理顶点等
   float vertices[] = {
     -0.5,0.5,0.0, 1.0f, 0.0f, 0.0f,0.0,1.0,
     0.5,0.5,0.0, 0.0f, 1.0f, 0.0f, 1.0,1.0, 
@@ -106,7 +117,7 @@ int main() {
   unsigned int VAO;
   glGenVertexArrays(1, &VAO);
   glBindVertexArray(VAO);
-  // 在glVertexAttribPointer时让vao引用最近bindbuffer的vao
+  // 在glVertexAttribPointer时让vao引用最近bindbuffer的vbo
   // stride 写6是因为坐标属性的第一个数值要在vertices里经过6个float值才能到下一个
   // pointer的意思是当前属性在vertices首次被读到要经过多少字节,
   // 第二个写3是因为第一个属性是pos，有三个float值，所以到达color时经过了3个float的偏移，所以是3*sizeof(float)
@@ -125,23 +136,36 @@ int main() {
   glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
   glBufferData(GL_ELEMENT_ARRAY_BUFFER, sizeof(indices), indices, GL_STATIC_DRAW);
 
+  triangleProgram.use();
+  triangleProgram.setInt("texture1", 0);
+  triangleProgram.setInt("texture2", 1);
+
   float offsetX = 0.0;
   float step = 0.1;
+
+  float mix = 0.0;
+  float step_mix = 0.01;
   float tick_interval = 0.5;
   float tick_timer = 0.0;
+
   while (!glfwWindowShouldClose(window)) {
     processInput(window);
-
     glClearColor(0.2f, 0.3f, 0.3f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
-
     // glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
     // glUseProgram(program);
-    triangleProgram.use();
     tick_timer += 0.15;
     if (tick_timer > tick_interval) {
       tick_timer = 0.0;
       offsetX += step;
+      mix += step_mix;
+      if (mix >= 0.5) {
+        step_mix = -0.01;
+        mix = 0.5;
+      } else if (mix <= 0) {
+        step_mix = 0.01;
+        mix = 0;
+      }
       if (offsetX >= 0.5) {
         step = -0.1;
         offsetX = 0.5;
@@ -149,17 +173,21 @@ int main() {
         step = 0.1;
         offsetX = -0.5;
       }
+
       triangleProgram.setFloat("aOffsetX", offsetX);
+      triangleProgram.setFloat("mixPer", mix);
     }
 
     // glBindVertexArray(VAO);
     // glDrawArrays(GL_TRIANGLES, 0, 3);
 
     glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, EBO);
+    glBindVertexArray(VAO);
     glDrawElements(GL_TRIANGLES, 6, GL_UNSIGNED_INT, 0);
 
     glfwSwapBuffers(window);
     glfwPollEvents();
+    glCheckError();
   }
 
   glfwTerminate();
